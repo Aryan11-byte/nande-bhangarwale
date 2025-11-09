@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bhangarwale - Customer</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(to right, #00b09b, #96c93d);
+      color: white;
+      text-align: center;
+      padding: 30px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 25px;
+      border-radius: 15px;
+      display: inline-block;
+      width: 350px;
+      text-align: left;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+    }
+    button {
+      background-color: gold;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #estimate {
+      color: #FFD700;
+      font-size: 18px;
+      text-align: center;
+    }
+    #rateDisplay {
+      font-size: 15px;
+      color: #fff;
+      background: rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧾 Sell Your Scrap with <span style="color:#FFD700;">Bhangarwale</span></h1>
+  
+  <div class="container">
+    <h2>Book a Scrap Pickup</h2>
+
+    <!-- 📊 Live Rates Display -->
+    <div id="rateDisplay">
+      Loading latest scrap rates...
+    </div>
+
+    <input id="name" placeholder="Your Name" required>
+    <select id="material">
+      <option value="Iron">Iron</option>
+      <option value="Copper">Copper</option>
+      <option value="Aluminum">Aluminum</option>
+      <option value="Plastic">Plastic</option>
+      <option value="Mixed">Mixed</option>
+    </select>
+    <input id="weight" type="number" placeholder="Weight (in kg)" required>
+    <input id="area" placeholder="Your Area" required>
+    <input id="address" placeholder="Full Address" required>
+
+    <button onclick="calculate()">💰 Get Estimate</button>
+    <h3 id="estimate"></h3>
+
+    <button onclick="placeOrder()">📦 Proceed to Checkout</button>
+  </div>
+
+  <script>
+    const BACKEND = "http://localhost:3000/api";  // ✅ Change if deployed (your server URL)
+    let currentRates = {};
+
+    // 🔄 Load latest rates from backend
+    async function loadRates() {
+      try {
+        const res = await fetch(`${BACKEND}/rates`);
+        const data = await res.json();
+        currentRates = data;
+
+        // Show rates nicely
+        const rateHTML = Object.entries(data)
+          .map(([mat, rate]) => `<b>${mat}</b>: ₹${rate}/kg`)
+          .join("<br>");
+        document.getElementById("rateDisplay").innerHTML = rateHTML;
+      } catch (err) {
+        console.error(err);
+        document.getElementById("rateDisplay").innerText = "⚠️ Unable to fetch rates. Try again later.";
+      }
+    }
+
+    // 🧮 Calculate estimated price (live)
+    async function calculate() {
+      const material = document.getElementById("material").value;
+      const weight = parseFloat(document.getElementById("weight").value);
+
+      if (!weight || weight <= 0) {
+        alert("⚠️ Please enter a valid weight");
+        return;
+      }
+
+      // Always fetch live rate again for accurate estimate
+      await loadRates();
+      const ratePerKg = currentRates[material] || 30; // fallback
+      const total = weight * ratePerKg;
+
+      document.getElementById("estimate").innerText =
+        `Estimated Value for ${material}: ₹${total} (₹${ratePerKg}/kg)`;
+    }
+
+    // 📦 Proceed to Checkout (instead of placing order directly)
+    function placeOrder() {
+      const order = {
+        name: document.getElementById("name").value,
+        material: document.getElementById("material").value,
+        weight: parseFloat(document.getElementById("weight").value),
+        area: document.getElementById("area").value,
+        address: document.getElementById("address").value
+      };
+
+      if (!order.name || !order.address || !order.weight) {
+        alert("⚠️ Please fill all required fields!");
+        return;
+      }
+
+      // Save order temporarily for checkout page
+      localStorage.setItem("orderData", JSON.stringify(order));
+
+      // Redirect to checkout.html
+      window.location.href = "checkout.html";
+    }
+
+    // Load rates when page starts
+    loadRates();
+  </script>
+</body>
+</html>

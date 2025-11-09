@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bhangarwale - Checkout</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(to right, #00b09b, #96c93d);
+      color: white;
+      text-align: center;
+      padding: 30px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 25px;
+      border-radius: 15px;
+      display: inline-block;
+      width: 350px;
+      text-align: left;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    }
+    h2 {
+      text-align: center;
+      color: #FFD700;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+    }
+    button {
+      background-color: gold;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #e0be00;
+    }
+    .summary {
+      background: rgba(255,255,255,0.15);
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>💳 Checkout - <span style="color:#FFD700;">Bhangarwale</span></h1>
+
+  <div class="container">
+    <h2>🧾 Order Summary</h2>
+    <div class="summary">
+      <p><b>Name:</b> <span id="custName"></span></p>
+      <p><b>Material:</b> <span id="custMaterial"></span></p>
+      <p><b>Weight:</b> <span id="custWeight"></span> kg</p>
+      <p><b>Base Rate:</b> 30₹<span id="rate"></span> /kg</p>
+      <p><b>Subtotal:</b> ₹<span id="subtotal"></span></p>
+      <p><b>GST (5%):</b> ₹12<span id="gst"></span></p>
+      <p><b>Service Charge:</b> ₹25<span id="service"></span></p>
+<p><b>You Saved</b>₹45<span id="discount"></span></p>
+      <hr>
+      <h3>💰 Total Payable: ₹<span id="total"></span></h3>
+      <p><b>Payment Method:</b> Cash on Delivery</p>
+    </div>
+
+    <button onclick="confirmOrder()">✅ Confirm Order</button>
+  </div>
+
+  <script>
+    const BACKEND_URL = "http://localhost:3000/api/order"; // change if deployed
+
+    // Get data from localStorage (sent from customer.html)
+    const order = JSON.parse(localStorage.getItem("orderData")) || {};
+
+    document.getElementById("custName").textContent = order.name;
+    document.getElementById("custMaterial").textContent = order.material;
+    document.getElementById("custWeight").textContent = order.weight;
+
+    let ratePerKg = 0, subtotal = 0, gst = 0, service = 20, total = 0;
+
+    // Get live rate from backend
+    fetch("http://localhost:3000/api/rates")
+      .then(res => res.json())
+      .then(rates => {
+        ratePerKg = rates[order.material] || 0;
+        subtotal = order.weight * ratePerKg;
+        gst = subtotal * 0.05;
+        total = subtotal + gst + service;
+
+        document.getElementById("rate").textContent = ratePerKg;
+        document.getElementById("subtotal").textContent = subtotal.toFixed(2);
+        document.getElementById("gst").textContent = gst.toFixed(2);
+        document.getElementById("service").textContent = service.toFixed(2);
+        document.getElementById("total").textContent = total.toFixed(2);
+      });
+
+    // Confirm order (POST to backend)
+    async function confirmOrder() {
+      const finalOrder = {
+        ...order,
+        totalAmount: total,
+        paymentMode: "Cash on Delivery"
+      };
+
+      try {
+        const res = await fetch(BACKEND_URL, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(finalOrder)
+        });
+        const data = await res.json();
+        alert("✅ Order confirmed successfully!\nOrder ID: " + data.id);
+        localStorage.removeItem("orderData");
+        window.location.href = "customer.html"; // back to main page
+      } catch (err) {
+        alert("❌ Failed to confirm order.");
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>

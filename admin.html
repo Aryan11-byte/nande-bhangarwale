@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bhangarwale - Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    h1 {
+      background-color: #004aad;
+      color: white;
+      padding: 20px;
+      margin-bottom: 30px;
+      border-bottom: 5px solid #FFD700;
+    }
+    .container {
+      width: 80%;
+      margin: auto;
+      background: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th {
+      background: #004aad;
+      color: white;
+      padding: 10px;
+    }
+    td {
+      padding: 10px;
+    }
+    button {
+      background: #FFD700;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #e0be00;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧑‍💼 Admin Dashboard - <span style="color:#FFD700;">Bhangarwale</span></h1>
+
+  <div class="container">
+    <h2>💰 Update Material Rates</h2>
+    <table id="ratesTable">
+      <tr><th>Material</th><th>Current Rate (₹/kg)</th></tr>
+      <!-- Default placeholders (will auto-update) -->
+      <tr><td>Iron</td><td><input id="rate-Iron" type="number" value="20" /></td></tr>
+      <tr><td>Copper</td><td><input id="rate-Copper" type="number" value="600" /></td></tr>
+      <tr><td>Aluminum</td><td><input id="rate-Aluminum" type="number" value="80" /></td></tr>
+      <tr><td>Plastic</td><td><input id="rate-Plastic" type="number" value="15" /></td></tr>
+      <tr><td>Mixed</td><td><input id="rate-Mixed" type="number" value="25" /></td></tr>
+    </table>
+    <button onclick="saveRates()">💾 Save Rates</button>
+  </div>
+
+  <div class="container">
+    <h2>📦 All Customer Bookings</h2>
+    <table id="ordersTable">
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Address</th>
+        <th>Item</th>
+        <th>Quantity</th>
+        <th>Status</th>
+      </tr>
+    </table>
+  </div>
+
+  <script>
+    const BACKEND = "http://localhost:3000/api";
+
+    async function loadRates() {
+      try {
+        const res = await fetch(`${BACKEND}/rates`);
+        const rates = await res.json();
+
+        // Fill input fields with backend data
+        Object.entries(rates).forEach(([material, rate]) => {
+          const input = document.getElementById(`rate-${material}`);
+          if (input) input.value = rate;
+        });
+      } catch (err) {
+        console.error("Error loading rates:", err);
+      }
+    }
+
+    async function saveRates() {
+      try {
+        const inputs = document.querySelectorAll("#ratesTable input");
+        const newRates = {};
+        inputs.forEach(inp => {
+          const key = inp.id.replace("rate-", "");
+          newRates[key] = parseFloat(inp.value);
+        });
+
+        await fetch(`${BACKEND}/rates`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newRates)
+        });
+
+        alert("✅ Rates updated successfully!");
+      } catch (err) {
+        alert("❌ Error saving rates");
+        console.error(err);
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch(`${BACKEND}/orders`);
+        const data = await res.json();
+        const table = document.getElementById("ordersTable");
+
+        table.innerHTML = `
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Address</th>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Status</th>
+          </tr>
+        `;
+
+        if (data.length === 0) {
+          table.innerHTML += `<tr><td colspan="6"><i>No orders placed yet.</i></td></tr>`;
+          return;
+        }
+
+        data.forEach(order => {
+          table.innerHTML += `
+            <tr>
+              <td>${order.id}</td>
+              <td>${order.name}</td>
+              <td>${order.address}</td>
+              <td>${order.item}</td>
+              <td>${order.quantity}</td>
+              <td>${order.status}</td>
+            </tr>`;
+        });
+      } catch (err) {
+        console.error("Error loading orders:", err);
+      }
+    }
+
+    loadRates();
+    loadOrders();
+    setInterval(loadOrders, 15000);
+  </script>
+</body>
+</html>
